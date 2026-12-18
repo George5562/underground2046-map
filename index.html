@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Underground 2046</title>
+<style>
+:root{--bg:#101113;--ink:#e9e7e2;--mute:#7c7f85;--faint:#2a2c30}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+#app{position:fixed;inset:0}
+canvas{display:block}
+button{background:none;border:0;color:var(--mute);font:inherit;cursor:pointer;padding:0}
+button:hover{color:var(--ink)}
+button.off{text-decoration:line-through}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:16px;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:#4a4d53}
+input[type=range]::-moz-range-track{height:1px;background:#4a4d53}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--ink);margin-top:-5px}
+input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--ink)}
+
+#title{position:fixed;top:22px;left:26px}
+#title h1{margin:0;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+#title p{margin:2px 0 0;color:var(--mute)}
+#figures{position:fixed;top:22px;right:26px;text-align:right;font-variant-numeric:tabular-nums}
+#figures div{color:var(--mute)}
+#figures b{color:var(--ink);font-weight:500;font-size:20px;display:block;line-height:1.2}
+
+#time{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);width:min(560px,calc(100% - 52px));display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+#play{width:16px;color:var(--ink);font-size:11px}
+#when{font-variant-numeric:tabular-nums;white-space:nowrap}
+#when span{color:var(--mute);margin-left:8px}
+
+#tools{position:fixed;left:26px;bottom:26px;display:flex;flex-direction:column;gap:6px;color:var(--mute)}
+#tools label{display:flex;gap:10px;align-items:center}
+#tools input{width:90px}
+#tools .row{display:flex;gap:14px}
+
+#key{position:fixed;right:26px;bottom:26px;color:var(--mute);display:flex;flex-direction:column;gap:3px;align-items:flex-end}
+#key i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:7px;vertical-align:0}
+#key .ring{width:9px;height:9px;border:1px solid var(--ink);background:none}
+
+#side{position:fixed;top:90px;right:26px;width:290px;max-height:calc(100% - 190px);overflow:auto;display:none;padding:16px 18px;background:rgba(16,17,19,.94);border:1px solid var(--faint)}
+#side.open{display:block}
+#side h2{margin:0;font-size:15px;font-weight:600;padding-right:20px}
+.sub{color:var(--mute);margin-top:3px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 8px;margin:14px 0;font-variant-numeric:tabular-nums}
+.stats span{display:block;color:var(--mute);font-size:11px}
+ol{list-style:none;padding:0;margin:0}
+li{padding:7px 0;border-top:1px solid var(--faint);color:#bdbab4}
+li b{display:block;color:var(--mute);font-weight:400;font-size:11px}
+.x{position:absolute;top:12px;right:14px;font-size:16px}
+
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.label{position:absolute;top:0;left:0;font-size:11px;color:#a9a6a0;white-space:nowrap}
+.label.gz{color:#e5483b}
+#tip{position:fixed;top:0;left:0;display:none;pointer-events:none;background:rgba(16,17,19,.94);border:1px solid var(--faint);padding:6px 9px;max-width:260px}
+#tip span{color:var(--mute)}
+#credits{position:fixed;left:26px;bottom:110px;width:360px;color:var(--mute);font-size:11.5px;display:none}
+#credits.open{display:block}
+#credits a{color:var(--mute)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute)}
+@media (max-width:760px){#key,#figures div:nth-child(2){display:none}#tools{bottom:70px}#side{left:26px;width:auto;top:auto;bottom:110px;max-height:45%}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+<div id="loading">Loading</div>
+
+<div id="title"><h1>Underground 2046</h1><p>The network, below London</p></div>
+<div id="figures"><div><b id="alive"></b>alive underground</div><div><b id="out"></b>stations out of food</div></div>
+
+<div id="time"><button id="play" aria-label="Play">▶</button><input id="slider" type="range" min="0" step="1" aria-label="Day"><div id="when"><span id="day"></span><span id="date"></span></div></div>
+
+<div id="tools">
+  <label>Depth <input id="exag" type="range" min="20" max="260" step="1" aria-label="Depth exaggeration"></label>
+  <div class="row"><button id="home">Reset view</button><button id="lbl">Labels</button><button id="about">About</button></div>
+</div>
+
+<div id="key">
+  <div>Food left <i style="background:#e9e7e2"></i> 10+ days <i style="background:#f0c05a"></i> 3–10 <i style="background:#e8743b"></i> under 3 <i style="background:#b3262e"></i> none</div>
+  <div>Size is people · <i class="ring"></i> generating power · <i style="background:#4f86c6;opacity:.6"></i> flooded tunnel</div>
+</div>
+
+<aside id="side"></aside>
+<div id="tip"></div>
+<div id="credits">Fiction: a simulation of a nuclear strike on London on 15 December 2026, for the <i>Underground 2046</i> project (seed 15122026 · state b13afa48fa44).
+Distance from the centre is compressed and depth is exaggerated. Drag to turn, right-drag to move, scroll to zoom, click a station.
+Station and line data © Transport for London and OpenStreetMap contributors, via <a href="https://github.com/oobrien/vis">oobrien/vis</a> (CC BY-NC). Census: ONS, OGL.</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
